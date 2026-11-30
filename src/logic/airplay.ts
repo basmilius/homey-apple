@@ -354,7 +354,11 @@ export default class AirPlayLogic extends Shortcuts<AppleApp> {
         }
 
         try {
-            const artwork = await this.#sdkDevice?.artwork.get(600);
+            // Both sides, not only the width: without a height, the SDK fills the {h} of an
+            // artwork url template (artworkIdentifier) with 999999, and Apple's image server
+            // answers 600x999999bb.jpg with a 400 (seen with radio stations). A 600x600 box
+            // keeps the image's own aspect ratio: Apple fits the artwork inside it.
+            const artwork = await this.#sdkDevice?.artwork.get(600, 600);
 
             if (artwork?.url) {
                 this.#artworkIdentifier = artworkId;
@@ -494,6 +498,8 @@ export default class AirPlayLogic extends Shortcuts<AppleApp> {
             const response = await fetch(url, {signal: AbortSignal.timeout(ARTWORK_DOWNLOAD_TIMEOUT)});
 
             if (!response.ok) {
+                // Homey keeps redirecting to this url, so viewers get the same error.
+                this.log(this.deviceName, `Failed to download album artwork: HTTP ${response.status} for ${url}`);
                 await response.body?.cancel();
                 return null;
             }
