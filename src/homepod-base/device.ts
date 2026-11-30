@@ -1,4 +1,4 @@
-import { UrlSource } from '@apple-protocols/audio-source';
+import { Mp3StreamSource, UrlSource } from '@apple-protocols/audio-source';
 import { type DeviceTarget, HomePod, type Status } from '@apple-protocols/devices';
 import { DiscoverableDevice } from '../base';
 import { AirPlayLogic } from '../logic';
@@ -110,7 +110,8 @@ export default abstract class HomePodBaseDevice<TDriver extends HomePodBaseDrive
 
             // The stream volume replaces the speaker volume; without it the device falls back to -20 dB.
             const level = volume ?? (this.getCapabilityValue('volume_set') ?? 0.5) * 100;
-            const audioSource = await UrlSource.fromUrl(url);
+            // An MP3 decodes while it plays. Decoding a whole track up front takes hundreds of MB and Homey stops the app for it.
+            const audioSource = await Mp3StreamSource.fromUrl(url).catch(() => UrlSource.fromUrl(url));
             const playback = await this.sdk.media.streamAudio(audioSource, {volume: level / 100});
 
             // The flow card resolves once the stream runs; waiting for the end would let Homey time it out.
